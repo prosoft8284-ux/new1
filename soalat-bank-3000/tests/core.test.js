@@ -235,5 +235,23 @@ function fakePlugin({ permission = 'granted', failExact = false } = {}) {
     assert.ok(p.perDayMax <= 20);
   });
 
+  test('کلید درس‌نامه از درس و شمارهٔ اولین سوال بلوک ساخته می‌شود', () => {
+    assert.strictEqual(core.blockKey('theory', 1), 'theory-1');
+    assert.strictEqual(core.blockKey('zaban', 46), 'zaban-46');
+    assert.strictEqual(core.blockKey('theory', '26'), 'theory-26');
+    assert.strictEqual(core.blockKey('', 1), null);
+    assert.strictEqual(core.blockKey('theory', 0), null);
+    assert.strictEqual(core.blockKey('theory', 'x'), null);
+  });
+
+  test('درس‌نامه فقط برای بلوکِ نوشته‌شده برمی‌گردد', () => {
+    const lessons = { blocks: { 'theory-1': { title: 'پایه‌ها', parts: [{ h: 'مفاهیم کلیدی', body: 'متن' }] } } };
+    assert.ok(core.lessonOf(lessons, 'theory-1'));
+    assert.strictEqual(core.lessonOf(lessons, 'theory-6'), null);
+    assert.strictEqual(core.lessonOf(lessons, null), null);
+    assert.strictEqual(core.lessonOf(null, 'theory-1'), null);
+    assert.strictEqual(core.lessonOf({ blocks: { 'theory-6': { title: 'خالی', parts: [] } } }, 'theory-6'), null);
+  });
+
   console.log('\n' + passed + ' تست موفق' + (process.exitCode ? ' و برخی ناموفق' : ' — همه سبز'));
 })();

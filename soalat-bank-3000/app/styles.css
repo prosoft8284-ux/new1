@@ -381,3 +381,35 @@ button { font-family: inherit; }
 .help-row .t { font-size: 13px; color: var(--ink-2); line-height: 1.85; }
 .help-row .t b { color: var(--ink); }
 .help-note { background: #f7f8fa; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; color: var(--ink-2); line-height: 1.9; margin-top: 10px; }
+
+/* ---------- درسنامهٔ بلوک ۵ سوالی ---------- */
+.lesson .lesson-title {
+  font-size: 17px;
+  line-height: 1.6;
+  margin: 10px 0 2px;
+  color: var(--navy);
+}
+.lesson .lesson-intro {
+  font-size: 13.5px;
+  line-height: 2;
+  color: var(--muted);
+  margin: 6px 0 4px;
+  white-space: pre-line;
+}
+.lesson-part {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 12px;
+}
+.lesson-part h3 {
+  font-size: 13px;
+  color: var(--gold);
+  letter-spacing: .2px;
+  margin: 0 0 4px;
+}
+.lesson-part p {
+  font-size: 13.5px;
+  line-height: 2.05;
+  margin: 0;
+  white-space: pre-line;
+}

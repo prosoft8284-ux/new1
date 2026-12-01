@@ -7,6 +7,7 @@
     "build": "node tools/build-data.js && node tools/build-plan.js",
     "start": "node server.js",
     "check": "node tools/check.js && node tools/dups.js",
+    "check:lessons": "node tools/check-lessons.js",
     "plan": "node tools/plan.js",
     "audit": "node tools/exam-audit.js",
     "audit:quality": "node tools/audit-quality.js",

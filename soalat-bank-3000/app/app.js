@@ -7,7 +7,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const shuffle = (a) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 
 const KEY = 'sb:v5';
-let IDX = null, PLAN = null;
+let IDX = null, PLAN = null, LESSONS = null;
 const SUB = {}, SUBIDX = {};
 let ST = { start: null, q: {}, days: {}, pos: {}, cycle: { queue: [], seen: [], round: 1 }, notify: { on: false, h: 20, m: 0 } };
 let BACKLOG = null;
@@ -97,6 +97,16 @@ async function allQuestions() {
   }
   return out;
 }
+/* درسنامه‌های بلوک‌ها: یک فایل جدا که فقط وقتی لازم شد بار می‌شود */
+async function loadLessons() {
+  if (LESSONS) return LESSONS;
+  try {
+    const res = await fetch('/data/lessons.json');
+    LESSONS = res.ok ? await res.json() : { blocks: {} };
+  } catch (e) { LESSONS = { blocks: {} }; }
+  return LESSONS;
+}
+
 async function questionsOfRanges(ranges) {
   const out = [];
   for (const r of ranges) {
@@ -194,14 +204,14 @@ function correctCount() { return Object.values(ST.q).filter((v) => v.ok === 1).l
 
 /* ---------- ناوبری ---------- */
 function go(name) {
-  ['today', 'plan', 'review', 'progress', 'help', 'day', 'study', 'exam', 'result'].forEach((v) => {
+  ['today', 'plan', 'review', 'progress', 'help', 'day', 'study', 'lesson', 'exam', 'result'].forEach((v) => {
     const el = $('#view-' + v);
     if (el) el.classList.toggle('hidden', v !== name);
   });
   const tabOf = { today: 'today', plan: 'plan', review: 'review', progress: 'progress', help: 'help', day: 'plan' }[name];
   document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tabOf));
   document.body.classList.toggle('focus', ['study', 'exam'].includes(name));
-  const subOf = { plan: 'برنامه تا کنکور', review: 'مرور سوال‌های نادرست', progress: 'پیشرفت من', help: 'راهنما و توضیح برنامه', day: 'جزئیات روز', study: 'حالت مطالعه', exam: 'آزمون', result: 'کارنامه' };
+  const subOf = { plan: 'برنامه تا کنکور', review: 'مرور سوال‌های نادرست', progress: 'پیشرفت من', help: 'راهنما و توضیح برنامه', day: 'جزئیات روز', study: 'حالت مطالعه', lesson: 'درسنامهٔ بلوک', exam: 'آزمون', result: 'کارنامه' };
   if (name !== 'today' && subOf[name]) $('#hdr-sub').textContent = subOf[name];
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 }
@@ -686,6 +696,7 @@ async function startStudy(items, title, meta = {}) {
   let start = 0;
   if (meta.taskKey && ST.pos[meta.taskKey] > 0) start = Math.min(ST.pos[meta.taskKey], items.length - 1);
   S = { mode: 'study', items, i: start, ans: null, revealed: false, title, log: [], ...meta };
+  if (meta.lessonKey) loadLessons();
   go('study');
   renderStudy();
 }
@@ -695,7 +706,12 @@ async function startTask(dayNum, ti) {
   const t = day.tasks[ti];
   toast('بارگذاری…');
   const items = await questionsOfRanges(t.ranges.map((r) => ({ subject: t.subject, section: t.section, from: r.from, to: r.to })));
-  await startStudy(items, subShort(t.subject) + (t.section ? ' — ' + t.section : ''), { day: dayNum, taskKey: dayNum + ':' + ti });
+  const first = t.ranges[0] || {};
+  await startStudy(items, subShort(t.subject) + (t.section ? ' — ' + t.section : ''), {
+    day: dayNum,
+    taskKey: dayNum + ':' + ti,
+    lessonKey: SBCore.blockKey(t.subject, first.from),
+  });
 }
 
 async function startCarry(dayNum) {
@@ -762,6 +778,42 @@ function renderStudy() {
       ${fb}
     </div>
     ${bottom}`;
+}
+
+/* ---------- درسنامهٔ بلوک ----------
+   بعد از پاسخ به سوال پنجم هر بلوک، درسنامهٔ همان ۵ سوال باز می‌شود:
+   مفاهیم کلیدی، اشتباه رایج، پیوند با همان پنج سوال و نکتهٔ حفظی. */
+async function openLesson() {
+  if (!S || !S.lessonKey) return false;
+  await loadLessons();
+  const b = SBCore.lessonOf(LESSONS, S.lessonKey);
+  if (!b) return false;
+  S.lesson = b;
+  go('lesson');
+  renderLesson();
+  return true;
+}
+
+function renderLesson() {
+  const v = $('#view-lesson');
+  const b = S.lesson;
+  const it = S.items[S.items.length - 1] || S.items[0];
+  const parts = b.parts
+    .map((p) => `<div class="lesson-part"><h3>${esc(p.h)}</h3><p>${esc(p.body)}</p></div>`)
+    .join('');
+  v.innerHTML = `
+    <div class="qmeta">
+      <span class="count">درسنامهٔ بلوک ${fa(S.items.length)} سوالی</span>
+    </div>
+    <div class="card mt12 lesson">
+      <div class="row-between"><span class="chip chip-${it.sid}">${subShort(it.sid)}</span><span class="tiny">${esc(it.sec || '')}</span></div>
+      <h2 class="lesson-title">${esc(b.title || 'درسنامه')}</h2>
+      ${b.intro ? `<p class="lesson-intro">${esc(b.intro)}</p>` : ''}
+      ${parts}
+    </div>
+    <div class="studybar">
+      <button class="btn primary" data-act="lesson-done">ادامه</button>
+    </div>`;
 }
 
 function startExamAsync(opts) {
@@ -1102,15 +1154,16 @@ document.addEventListener('click', async (e) => {
     record(it.q.id, ok);
     S.log.push({ sid: it.sid, q: it.q, ok });
     S.revealed = false;
-    if (S.i + 1 >= S.items.length) finishStudy();
+    if (S.i + 1 >= S.items.length) { if (await openLesson()) return; finishStudy(); }
     else { S.i += 1; savePos(S.i); S.ans = null; renderStudy(); }
     return;
   }
   if (act === 's-next') {
-    if (S.i + 1 >= S.items.length) finishStudy();
+    if (S.i + 1 >= S.items.length) { if (await openLesson()) return; finishStudy(); }
     else { S.i += 1; savePos(S.i); S.ans = null; S.revealed = false; renderStudy(); }
     return;
   }
+  if (act === 'lesson-done') { finishStudy(); return; }
   if (act === 's-exit') {
     if (S && S.log.length) finishStudy();
     else { backToDay(); }

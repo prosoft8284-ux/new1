@@ -1,5 +1,5 @@
 /* درهم‌سازی و کش آفلاین اپ ۱۷۰ روزه */
-const V = 'sb-v11';
+const V = 'sb-v12';
 const SHELL = [
   '/',
   '/index.html',
@@ -12,6 +12,7 @@ const SHELL = [
   '/icon-512.png',
   '/data/index.json',
   '/data/plan.json',
+  '/data/lessons.json',
 ];
 
 self.addEventListener('install', (e) => {

@@ -378,7 +378,24 @@
     }
   }
 
-  const api = { planBacklog, cycleStep, cycleStats, scheduleDaily, shuffleArr, g2j, j2g, examInfo, daysBetween, buildPlan };
+  /* ---------- درس‌نامهٔ بلوک‌های ۵ سوالی ----------
+     هر بلوک ۵ سوالی یک درسنامهٔ مستقل دارد؛ کلید آن «شناسهٔ درس + شمارهٔ اولین سوال بلوک» است. */
+  function blockKey(subject, from) {
+    const n = Number(from);
+    if (!subject || !Number.isFinite(n) || n <= 0) return null;
+    return subject + '-' + n;
+  }
+
+  /* درسنامهٔ یک بلوک را برمی‌گرداند؛ اگر برای آن بلوک متن نوشته نشده باشد null می‌دهد
+     تا اپ بدون خطا از سوال‌ها به کارنامه برود. */
+  function lessonOf(lessons, key) {
+    if (!lessons || !lessons.blocks || !key) return null;
+    const b = lessons.blocks[key];
+    if (!b || !Array.isArray(b.parts) || !b.parts.length) return null;
+    return b;
+  }
+
+  const api = { planBacklog, cycleStep, cycleStats, scheduleDaily, shuffleArr, g2j, j2g, examInfo, daysBetween, buildPlan, blockKey, lessonOf };
   root.SBCore = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
